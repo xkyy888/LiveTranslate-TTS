@@ -1,0 +1,64 @@
+# LiveTranslate defaults. Settings saved from the UI (user_settings.json) take priority.
+
+audio:
+  # WASAPI loopback device name (null = default output device)
+  device: null
+  # Sample rate for capture
+  sample_rate: 16000
+  # Audio chunk duration in seconds for VAD processing (32ms = Silero VAD native window)
+  chunk_duration: 0.032
+
+asr:
+  # ASR engine: sherpa, whisper, funasr, anime-whisper
+  asr_engine: "sherpa"
+  # sherpa-onnx model: sensevoice-int8, paraformer-zh-int8
+  sherpa_model: "sensevoice-int8"
+  # Model size: tiny, base, small, medium, large-v3, large-v3-turbo
+  model_size: "medium"
+  # FunASR model: sensevoice-small, funasr-nano-2512, funasr-mlt-nano-2512
+  funasr_model: "sensevoice-small"
+  # Device: cpu, cuda, or directml. Sherpa uses CPU unless the wheel provides the provider.
+  device: "cpu"
+  # Compute type: float16, int8_float16, int8
+  compute_type: "float16"
+  # Language: auto, en, ja, zh, ko, etc.
+  language: "auto"
+  # Minimum speech duration (seconds) before sending to ASR
+  min_speech_duration: 1.0
+  # Maximum speech duration (seconds) before forced segmentation
+  max_speech_duration: 8.0
+  # VAD threshold (0.0 - 1.0)
+  vad_threshold: 0.5
+  # SenseVoice input padding bucket in seconds (0 = disabled)
+  sensevoice_pad_seconds: 0.5
+  # faster-whisper input padding bucket in seconds (0 = disabled)
+  whisper_pad_seconds: 0.5
+
+translation:
+  # OpenAI-compatible API settings
+  api_base: "https://api.deepseek.com/v1"
+  api_key: ""
+  model: "deepseek-flash"
+  # Target language for translation
+  target_language: "zh"
+  # Source language hint (auto = detect from ASR)
+  source_language: "auto"
+  # Context window size (number of recent translations to include)
+  context_window: 10
+  # Max tokens for translation response
+  max_tokens: 256
+  # Temperature
+  temperature: 0.3
+  # Enable streaming output
+  streaming: true
+
+# ===== TTS 语音播报（自定义新增功能）=====
+tts:
+  # 是否开启译文语音播报
+  enabled: true
+  # 音色: auto=自动识别男女声 / male=强制男声 / female=强制女声 / off=关闭
+  voice_mode: "auto"
+  # 播报时暂停收音，避免扬声器声音被回环再次翻译
+  pause_capture: true
+  # 播报语言；留空则跟随 translation.target_language
+  language: ""

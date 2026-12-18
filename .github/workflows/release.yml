@@ -1,0 +1,59 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version without the v prefix, e.g. 1.0.1"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      REPO_URL: https://github.com/${{ github.repository }}
+      CHANNEL: stable
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: astral-sh/setup-uv@v6
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Resolve version
+        shell: pwsh
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          $v = $env:INPUT_VERSION
+          if (-not $v) { $v = $env:REF_NAME.TrimStart("v") }
+          if ($v -notmatch '^\d+\.\d+\.\d+([-+][0-9A-Za-z.-]+)?$') { throw "Invalid version: $v" }
+          "VERSION=$v" >> $env:GITHUB_ENV
+
+      - name: Install vpk
+        run: dotnet tool install vpk --tool-path .tmp/tools --version 1.2.161
+
+      - name: Fetch previous release for delta packages
+        continue-on-error: true
+        shell: pwsh
+        run: .tmp/tools/vpk.exe download github --repoUrl $env:REPO_URL --channel $env:CHANNEL --outputDir .tmp/releases --token "${{ secrets.GITHUB_TOKEN }}"
+
+      - name: Build and pack
+        shell: pwsh
+        run: ./packaging/build_velopack.ps1 -Version $env:VERSION -Channel $env:CHANNEL
+
+      - name: Upload to GitHub Release
+        shell: pwsh
+        run: >
+          .tmp/tools/vpk.exe upload github --repoUrl $env:REPO_URL --channel $env:CHANNEL
+          --outputDir .tmp/releases --token "${{ secrets.GITHUB_TOKEN }}"
+          --tag "v$env:VERSION" --releaseName "LiveTranslate $env:VERSION" --publish --merge
